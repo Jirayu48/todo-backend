@@ -1,0 +1,183 @@
+{
+  "info": {
+    "name": "Todo List API",
+    "description": "ชุดทดสอบ RESTful API สำหรับ Todo List (NestJS + MariaDB)\n\nรันทั้ง collection ตามลำดับด้วย Collection Runner หรือ Newman:\n`npx newman run postman/Todo-API.postman_collection.json -e postman/Todo-API.postman_environment.json`",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3001/api" }
+  ],
+  "item": [
+    {
+      "name": "1. Create Todo",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 201 Created', () => pm.response.to.have.status(201));",
+              "const body = pm.response.json();",
+              "pm.test('มี id และ title ถูกต้อง', () => {",
+              "  pm.expect(body).to.have.property('id');",
+              "  pm.expect(body.title).to.eql('ทดสอบจาก Postman');",
+              "});",
+              "pm.test('completed เริ่มต้นเป็น false', () => pm.expect(body.completed).to.eql(false));",
+              "pm.collectionVariables.set('todoId', body.id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"title\": \"ทดสอบจาก Postman\"\n}" },
+        "url": { "raw": "{{baseUrl}}/todos", "host": ["{{baseUrl}}"], "path": ["todos"] }
+      }
+    },
+    {
+      "name": "2. Create Todo - Validation Error (title ว่าง)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 400 Bad Request', () => pm.response.to.have.status(400));",
+              "pm.test('มีข้อความ error', () => pm.expect(pm.response.json()).to.have.property('message'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"title\": \"   \"\n}" },
+        "url": { "raw": "{{baseUrl}}/todos", "host": ["{{baseUrl}}"], "path": ["todos"] }
+      }
+    },
+    {
+      "name": "3. Get All Todos",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.test('ผลลัพธ์เป็น array', () => pm.expect(body).to.be.an('array'));",
+              "pm.test('มี todo ที่เพิ่งสร้าง', () => {",
+              "  const id = Number(pm.collectionVariables.get('todoId'));",
+              "  pm.expect(body.some(t => t.id === id)).to.be.true;",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": { "raw": "{{baseUrl}}/todos", "host": ["{{baseUrl}}"], "path": ["todos"] }
+      }
+    },
+    {
+      "name": "4. Get Todo By Id",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+              "pm.test('id ตรงกัน', () => pm.expect(pm.response.json().id).to.eql(Number(pm.collectionVariables.get('todoId'))));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": { "raw": "{{baseUrl}}/todos/{{todoId}}", "host": ["{{baseUrl}}"], "path": ["todos", "{{todoId}}"] }
+      }
+    },
+    {
+      "name": "5. Update Todo - Mark Completed",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+              "pm.test('completed เป็น true', () => pm.expect(pm.response.json().completed).to.eql(true));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"completed\": true\n}" },
+        "url": { "raw": "{{baseUrl}}/todos/{{todoId}}", "host": ["{{baseUrl}}"], "path": ["todos", "{{todoId}}"] }
+      }
+    },
+    {
+      "name": "6. Update Todo - Edit Title",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.test('title ถูกแก้ไข', () => pm.expect(body.title).to.eql('แก้ไขชื่อจาก Postman'));",
+              "pm.test('completed ยังคงเป็น true', () => pm.expect(body.completed).to.eql(true));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"title\": \"แก้ไขชื่อจาก Postman\"\n}" },
+        "url": { "raw": "{{baseUrl}}/todos/{{todoId}}", "host": ["{{baseUrl}}"], "path": ["todos", "{{todoId}}"] }
+      }
+    },
+    {
+      "name": "7. Delete Todo",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 204 No Content', () => pm.response.to.have.status(204));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "url": { "raw": "{{baseUrl}}/todos/{{todoId}}", "host": ["{{baseUrl}}"], "path": ["todos", "{{todoId}}"] }
+      }
+    },
+    {
+      "name": "8. Get Deleted Todo - Not Found",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 404 Not Found', () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": { "raw": "{{baseUrl}}/todos/{{todoId}}", "host": ["{{baseUrl}}"], "path": ["todos", "{{todoId}}"] }
+      }
+    }
+  ]
+}
