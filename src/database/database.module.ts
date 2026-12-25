@@ -24,6 +24,7 @@ export const DB_POOL = 'DB_POOL';
           waitForConnections: true,
           connectionLimit: 10,
           charset: 'utf8mb4',
+          timezone: 'Z',
         });
 
         await pool.query(`
